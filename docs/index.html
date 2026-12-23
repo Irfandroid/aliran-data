@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aliran Data — Retail Revenue Warehouse</title>
+  <meta name="description" content="A reproducible PostgreSQL warehouse built from 541,909 retail transactions, with data-quality checks, revenue trends, RFM segments, cohort retention, and a published dashboard.">
+  <meta name="theme-color" content="#f7f6f2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23B45B3C'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data/aliran-data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Aliran Data home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        Aliran Data
+      </a>
+      <nav aria-label="Page sections">
+        <a href="#revenue">Revenue</a>
+        <a href="#customers">Customers</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#method">Method</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" id="top" aria-labelledby="hero-title">
+      <p class="eyebrow">Retail revenue warehouse · PostgreSQL · Python ETL</p>
+      <h1 id="hero-title">From 541,909 raw rows to a warehouse you can defend.</h1>
+      <p class="lede">Aliran Data loads the UCI Online Retail workbook into a tested PostgreSQL star schema, models net revenue after returns, segments customers by recency and frequency, and publishes the result as a static dashboard from the same pipeline run.</p>
+      <p class="hero-meta" id="hero-meta">Loading warehouse snapshot…</p>
+      <dl class="kpi-grid" id="kpi-grid" aria-label="Key metrics"></dl>
+    </section>
+
+    <section class="section wrap" id="revenue" aria-labelledby="revenue-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">01 / Revenue</p>
+          <h2 id="revenue-title">Net revenue by month</h2>
+        </div>
+        <p class="note">Gross sales minus returns booked in the same month. December 2010 and December 2011 are partial months in the source data.</p>
+      </div>
+      <div class="grid-chart">
+        <article class="card">
+          <div class="card-head">
+            <h3>Monthly net revenue</h3>
+            <span class="mono" id="month-count"></span>
+          </div>
+          <div id="revenue-chart" class="chart" role="img" aria-label="Monthly net revenue line chart"></div>
+          <details class="table-details">
+            <summary>View monthly table</summary>
+            <div class="table-scroll">
+              <table id="monthly-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col" class="num">Gross</th>
+                    <th scope="col" class="num">Returns</th>
+                    <th scope="col" class="num">Net revenue</th>
+                    <th scope="col" class="num">Orders</th>
+                    <th scope="col" class="num">AOV</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h3>Top identified markets</h3>
+            <span class="mono">share of identified revenue</span>
+          </div>
+          <p class="card-note">Guest orders without a customer id are excluded from this breakdown.</p>
+          <ol id="country-list" class="bar-list"></ol>
+        </article>
+      </div>
+    </section>
+
+    <section class="section wrap" id="products" aria-labelledby="products-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">02 / Products</p>
+          <h2 id="products-title">Product contribution after returns</h2>
+        </div>
+        <p class="note">Ranked by net revenue: sales value minus return value for the same stock code.</p>
+      </div>
+      <article class="card">
+        <div class="table-scroll">
+          <table id="product-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Product</th>
+                <th scope="col">Stock code</th>
+                <th scope="col" class="num">Net revenue</th>
+                <th scope="col" class="num">Gross</th>
+                <th scope="col" class="num">Returns</th>
+                <th scope="col" class="num">Units</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="section wrap" id="customers" aria-labelledby="customers-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">03 / Customers</p>
+          <h2 id="customers-title">Who the revenue depends on</h2>
+        </div>
+        <p class="note">RFM uses NTILE(5) scores over recency and frequency for identified customers. Cohort retention counts customers active again in month N after their first purchase month.</p>
+      </div>
+      <div class="grid-two">
+        <article class="card">
+          <div class="card-head">
+            <h3>RFM segments</h3>
+            <span class="mono">identified customers</span>
+          </div>
+          <div id="rfm-list" class="segment-list"></div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h3>What drives the segments</h3>
+            <span class="mono">rules</span>
+          </div>
+          <dl class="rules">
+            <div><dt>Champions</dt><dd>R ≥ 4 and F ≥ 4</dd></div>
+            <div><dt>Loyal</dt><dd>R ≥ 3 and F ≥ 3</dd></div>
+            <div><dt>New / promising</dt><dd>R ≥ 4 and F ≤ 2</dd></div>
+            <div><dt>At risk</dt><dd>R ≤ 2 and F ≥ 3</dd></div>
+            <div><dt>Needs attention</dt><dd>R ≥ 3, not already placed</dd></div>
+            <div><dt>Hibernating</dt><dd>R ≤ 2 and F ≤ 2</dd></div>
+          </dl>
+          <p class="card-note">Rules are deterministic and mirrored in <code>src/aliran/prepare.py</code> and the SQL model.</p>
+        </article>
+      </div>
+      <article class="card cohort-card">
+        <div class="card-head">
+          <h3>Monthly cohort retention</h3>
+          <span class="mono">% of first-month cohort active in month N</span>
+        </div>
+        <div class="table-scroll" id="cohort-table"></div>
+        <p class="card-note">Dashes mark months outside the dataset window. Month 12 for the oldest cohort and later months for newer cohorts are incomplete.</p>
+      </article>
+    </section>
+
+    <section class="section wrap" id="pipeline" aria-labelledby="pipeline-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">04 / Pipeline</p>
+          <h2 id="pipeline-title">The gate before the dashboard</h2>
+        </div>
+        <p class="note">Every run rebuilds staging, dimensions, facts, and checks. The pipeline exits non-zero if any check has a violation.</p>
+      </div>
+      <div class="grid-chart">
+        <article class="card">
+          <div class="card-head">
+            <h3>Data-quality checks</h3>
+            <span class="mono" id="check-summary"></span>
+          </div>
+          <ul id="check-list" class="check-list"></ul>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h3>Warehouse tables</h3>
+            <span class="mono">rows after load</span>
+          </div>
+          <ul id="table-list" class="row-list"></ul>
+          <div id="pipeline-meta" class="pipeline-meta"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section wrap" id="method" aria-labelledby="method-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">05 / Method &amp; limits</p>
+          <h2 id="method-title">What this shows, and what it does not</h2>
+        </div>
+      </div>
+      <div class="method-grid">
+        <article class="card">
+          <h3>How it works</h3>
+          <ol class="steps">
+            <li><strong>Extract.</strong> The pipeline downloads the UCI Online Retail archive and reads the workbook with calamine.</li>
+            <li><strong>Clean and classify.</strong> Lines become sales, returns, or excluded adjustments; missing customer ids share one guest key.</li>
+            <li><strong>Load.</strong> Rows go into <code>staging.raw_sales</code> through COPY, then SQL builds <code>dim_date</code>, <code>dim_customer</code>, <code>dim_product</code>, <code>fact_sales</code>, and <code>fact_returns</code>.</li>
+            <li><strong>Check and export.</strong> Twelve SQL assertions run before metrics are written to <code>aliran-data.json</code> and the static dashboard.</li>
+          </ol>
+        </article>
+        <article class="card">
+          <h3>Limits</h3>
+          <ul class="limits">
+            <li>The dataset is a UK online giftware retailer from 1 Dec 2010 to 9 Dec 2011, priced in GBP. It demonstrates the method; it is not current market data.</li>
+            <li>Every run is a full refresh. There is no incremental load, late-arriving dimension handling, or warehouse history yet.</li>
+            <li>Guest orders have no customer id, so RFM and cohorts cover identified customers only; revenue KPIs still include guests.</li>
+            <li>Returns are matched by stock code and return month, not to the original invoice. Net revenue is an operational view, not accounting-grade profit.</li>
+            <li>The published dashboard is a static snapshot written by the latest run. It has no live database connection and no authentication.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="source-line" id="source-line"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>Aliran Data · retail revenue warehouse · <span id="footer-year"></span></p>
+      <p class="footer-links">
+        <a href="https://github.com/Irfandroid/aliran-data">Source</a>
+        <a href="https://archive.ics.uci.edu/dataset/352/online+retail">Dataset</a>
+        <a href="https://irfandroid.vercel.app">Portfolio</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
